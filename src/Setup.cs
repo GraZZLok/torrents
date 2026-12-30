@@ -60,7 +60,8 @@ static class Work {
     try {
       step(S.L("Узнаю последнюю версию", "Checking the latest version"), .01); string mf = Path.Combine(tmp, "manifest.json"); Get(S.Feed + "manifest.json", mf, null, "", 0, 0, null);
       var m = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(mf)); string ver = (string)m["version"], zip = Path.Combine(tmp, "app.zip"); bool eng = !EngineOk(), view = !ViewOk(); double a = eng ? .2 : view ? .4 : .75;
-      Get(S.Feed + (string)m["file"], zip, (string)m["sha256"], S.L("Скачиваю «Торренты» ", "Downloading Torrents ") + ver, .03, a, step);
+      // Архив берём из выпуска той же версии, что в манифесте: сразу после выкладки latest может отдать старый манифест и новый архив
+      Get(S.Feed.Replace("/latest/download/", "/download/v" + ver + "/") + (string)m["file"], zip, (string)m["sha256"], S.L("Скачиваю «Торренты» ", "Downloading Torrents ") + ver, .03, a, step);
       if (eng) {
         if (Process.GetProcessesByName("qbittorrent").Length > 0) throw new Stop(S.L("Нужно обновить qBittorrent, но он сейчас работает. Закрой его и попробуй ещё раз.", "qBittorrent needs an update but it is running. Close it and try again."));
         var q = (Dictionary<string, object>)m["qbittorrent"]; string f = Path.Combine(tmp, "qbittorrent_setup.exe"); Get((string)q["url"], f, (string)q["sha256"], S.L("Скачиваю qBittorrent ", "Downloading qBittorrent ") + q["version"], a, .75, step);
@@ -142,7 +143,7 @@ class Check : CheckBox {
 class Wizard : Form {
   readonly float k; int Z(float x) { return (int)(x * k); } double part, shown; bool busy, closeHot; readonly List<Control> page = new List<Control>(); readonly System.Windows.Forms.Timer anim = new System.Windows.Forms.Timer { Interval = 30 }; Label step; readonly Bitmap pic; Check desk, files, data;
   public Wizard() {
-    using (var g = CreateGraphics()) k = g.DpiX / 96f; DoubleBuffered = true; Text = S.L("Торренты", "Torrents"); Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; Size = new Size(Z(520), Z(470)); BackColor = Skin.Side; ForeColor = Skin.Text; Font = new Font("Segoe UI", 10);
+    using (var g = CreateGraphics()) k = g.DpiX / 96f; DoubleBuffered = true; Text = S.L("Торренты", "Torrents"); Icon = Skin.AppIcon(); FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; Size = new Size(Z(520), Z(470)); BackColor = Skin.Side; ForeColor = Skin.Text; Font = new Font("Segoe UI", 10);
     var wa = Screen.PrimaryScreen.WorkingArea; Location = new Point(wa.X + (wa.Width - Width) / 2, wa.Y + (wa.Height - Height) / 2);
     using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("icon.png")) using (var i = new Bitmap(s)) pic = new Bitmap(i);
     MouseDown += (s, e) => { if (e.Button != MouseButtons.Left) return; if (X.Contains(e.Location)) { if (!busy) Close(); return; } ReleaseCapture(); SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); };

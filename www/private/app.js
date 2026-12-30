@@ -308,7 +308,7 @@ function askCategory(){const hashes=hs(),i=el('input',{value:S.t.get([...S.sel][
 const upd=el('div',{class:'hint'}),chk=el('button',{class:'side',type:'button',onclick(){chk.disabled=true;upd.textContent=_('Проверяю…');shell('check')}},_('Проверить обновления'));
 function updated(m){chk.disabled=false;upd.replaceChildren(m.state==='same'?_('У тебя последняя версия.'):m.state==='error'?_('Не получилось проверить. Посмотри, есть ли интернет, и попробуй ещё раз.'):el('button',{class:'primary',type:'button',onclick(){D.close();shell('upgrade')}},_('Обновить до ')+m.version))}
 function about(){const link=(to,n)=>el('button',{class:'side',type:'button',onclick:()=>shell('link',{to})},n);upd.replaceChildren();
-  return[el('div',{class:'me'},el('img',{src:'icon.svg',alt:'',width:56,height:56}),el('div',{},el('b',{},_('Торренты')),el('span',{},_('Версия ')+(S.shell.version||'')),el('span',{},_('Автор: GraZZLok')))),el('div',{class:'line'},chk,link('site',_('Сайт')),link('repo','GitHub')),upd,
+  return[el('div',{class:'me'},el('img',{src:'icon.svg?v=1.1.1',alt:'',width:56,height:56}),el('div',{},el('b',{},_('Торренты')),el('span',{},_('Версия ')+(S.shell.version||'')),el('span',{},_('Автор: GraZZLok')))),el('div',{class:'line'},chk,link('site',_('Сайт')),link('repo','GitHub')),upd,
     el('p',{class:'hint'},_('Файлы качает qBittorrent, отдельная свободная программа. «Торренты» сделаны независимо, к её разработчикам не относятся.'))]}
 async function askSettings(at=0){
   let p;try{p=await api('app/preferences')}catch{toast(_('Нет связи с qBittorrent'));return}

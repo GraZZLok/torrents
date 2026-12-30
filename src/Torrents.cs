@@ -76,7 +76,7 @@ class Main : Form {
     pending.AddRange(items); iniPath = Path.Combine(P.Data, "torrents" + (P.Own ? "" : P.Tag) + ".ini");
     if (File.Exists(iniPath)) foreach (var l in File.ReadAllLines(iniPath)) { int i = l.IndexOf('='); if (i > 0) ini[l.Substring(0, i)] = l.Substring(i + 1); }
     if (P.Own) { int pt; if (int.TryParse(Get("port", ""), out pt)) P.Port = pt; Secret(); }
-    string lg = Get("lang", ""); if (lg != "") T.En = lg == "en"; Text = T.Name; Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); Skin.Light = Get("light", "0") == "1"; BackColor = Skin.Bg; MinimumSize = new Size(560, 480);
+    string lg = Get("lang", ""); if (lg != "") T.En = lg == "en"; Text = T.Name; Icon = Skin.AppIcon(); Skin.Light = Get("light", "0") == "1"; BackColor = Skin.Bg; MinimumSize = new Size(560, 480);
     float k; using (var g = CreateGraphics()) k = g.DpiX / 96f;
     var wa = Screen.PrimaryScreen.WorkingArea; Size = new Size(Math.Min(wa.Width, (int)(1240 * k)), Math.Min(wa.Height, (int)(780 * k))); StartPosition = FormStartPosition.Manual; Location = new Point(wa.X + (wa.Width - Width) / 2, wa.Y + (wa.Height - Height) / 2);
     var p = Get("window", "").Split(','); int[] n; if (p.Length == 4 && (n = p.Select(x => { int v; int.TryParse(x, out v); return v; }).ToArray())[2] > 400) { var r = new Rectangle(n[0], n[1], n[2], n[3]); if (Screen.AllScreens.Any(s => { var c = Rectangle.Intersect(s.WorkingArea, r); return c.Width > 200 && c.Height > 200; })) { StartPosition = FormStartPosition.Manual; Bounds = r; } }
@@ -84,7 +84,7 @@ class Main : Form {
     wait.Dock = DockStyle.Fill; wait.TextAlign = ContentAlignment.MiddleCenter; wait.ForeColor = Skin.Dim; wait.Font = new Font("Segoe UI", 12); wait.Text = T.L("Запускаю qBittorrent…", "Starting qBittorrent…"); Controls.Add(wait);
     web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = BackColor; web.Visible = false; Controls.Add(web);
     bar = new Bar(Icon, k) { Title = T.Name, Font = new Font("Segoe UI", 9) }; Controls.Add(bar); SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x37); // пересчитать рамку без стандартного заголовка
-    tray.Icon = Icon; tray.Text = T.Name; tray.Visible = true; tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Front(); }; tray.BalloonTipClicked += (s, e) => Front();
+    tray.Icon = new Icon(Icon, SystemInformation.SmallIconSize); tray.Text = T.Name; tray.Visible = true; tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Front(); }; tray.BalloonTipClicked += (s, e) => Front();
     tray.ContextMenuStrip = new ContextMenuStrip { Renderer = new MenuSkin(), ShowImageMargin = false, Font = new Font("Segoe UI", 10), Padding = new Padding(2, 5, 2, 5) }; tray.ContextMenuStrip.Opening += (s, e) => Skin.Frame(tray.ContextMenuStrip.Handle); tray.ContextMenuStrip.Items.Add(T.L("Открыть", "Open"), null, (s, e) => Front()); tray.ContextMenuStrip.Items.Add(T.L("Остановить загрузки и выйти", "Stop downloads and exit"), null, (s, e) => Quit()); foreach (ToolStripItem i in tray.ContextMenuStrip.Items) i.Padding = new Padding(4, 5, 4, 5);
     Shown += async (s, e) => await Start(); poll.Tick += async (s, e) => await Poll();
     ResizeEnd += (s, e) => { if (WindowState == FormWindowState.Normal) normal = Bounds; };

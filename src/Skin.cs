@@ -8,6 +8,7 @@ static class Skin {
   public static Color Hover { get { return Pick(0x2a2421, 0xe2dad3); } } public static Color Line { get { return Pick(0x352d29, 0xddd4cc); } } public static Color Text { get { return Pick(0xf3ece5, 0x231c18); } } public static Color Dim { get { return Pick(0xa99c92, 0x6b5f56); } }
   public static Color Hot { get { return Pick(0xd8451b, 0xd9431a); } } public static Color Bad { get { return H(0xc5342d); } }
   public static Color Shade(Color c, bool on) { return on ? Color.FromArgb((c.R * 4 + 60) / 10, (c.G * 4 + 42) / 10, (c.B * 4 + 30) / 10) : c; } // как подложка под окнами в интерфейсе
+  public static Icon AppIcon() { using (var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("icon.ico")) return new Icon(s); } // со всеми размерами: мелкие нарисованы проще
   [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int n);
   static void Attr(IntPtr h, int a, int v) { DwmSetWindowAttribute(h, a, ref v, 4); }
   public static void Frame(IntPtr h) { var c = Line; Attr(h, 20, Light ? 0 : 1); Attr(h, 33, 2); Attr(h, 34, c.R | c.G << 8 | c.B << 16); } // тёмная рамка, скруглённые углы, цвет обводки
@@ -16,7 +17,7 @@ static class Skin {
 // Полоса заголовка. Мышь она пропускает к окну, поэтому перетаскивание, двойной щелчок и раскладки Windows 11 остаются системными.
 class Bar : Control {
   public int L, R, Hot, Down; public bool Dim, Active = true, Max; public float K = 1; public string Title = ""; Bitmap pic;
-  public Bar(Icon ic, float k) { K = k; Height = (int)(36 * k); Dock = DockStyle.Top; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); using (var i = new Icon(ic, 64, 64)) pic = i.ToBitmap(); }
+  public Bar(Icon ic, float k) { K = k; Height = (int)(36 * k); Dock = DockStyle.Top; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); int s = (int)(18 * k); using (var i = new Icon(ic, s, s)) pic = i.ToBitmap(); }
   protected override void WndProc(ref Message m) { if (m.Msg == 0x84) { m.Result = (IntPtr)(-1); return; } base.WndProc(ref m); }
   public int BtnW { get { return (int)(46 * K); } }
   // 8 свернуть, 9 развернуть, 20 закрыть: коды Windows

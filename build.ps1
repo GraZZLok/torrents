@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'; Set-Location $PSScriptRoot
 $csc="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"; $ver=[regex]::Match((Get-Content src\Version.cs -Raw),'Version = "([\d.]+)"').Groups[1].Value
 if((Get-Content www\private\index.html -Raw) -notmatch [regex]::Escape("app.js?v=$ver")){ throw "index.html: v=$ver" }
 if(Test-Path dist){ Remove-Item dist -Recurse -Force }; $p='dist\pack'; New-Item -ItemType Directory "$p\app" | Out-Null
-$com='/nologo','/codepage:65001','/optimize','/platform:x64','/target:winexe','/win32icon:src\icon.ico','/win32manifest:src\app.manifest','/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.Web.Extensions.dll'
+$com='/nologo','/codepage:65001','/optimize','/platform:x64','/target:winexe','/win32icon:src\icon.ico','/res:src\icon.ico,icon.ico','/win32manifest:src\app.manifest','/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.Web.Extensions.dll'
 & $csc $com /r:System.Security.dll /r:lib\Microsoft.Web.WebView2.Core.dll /r:lib\Microsoft.Web.WebView2.WinForms.dll "/out:$p\Torrents.exe" src\Torrents.cs src\Skin.cs src\Version.cs; if($LASTEXITCODE){ throw 'Torrents.exe' }
 & $csc $com /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll '/res:src\icon.png,icon.png' '/out:dist\Torrents_Setup.exe' src\Setup.cs src\Skin.cs src\Version.cs; if($LASTEXITCODE){ throw 'Setup.exe' }
 Copy-Item lib\*.dll "$p\app"; Copy-Item www,licenses $p -Recurse
