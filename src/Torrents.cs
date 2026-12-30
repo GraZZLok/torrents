@@ -29,9 +29,14 @@ static class P {
   public static bool Good(string a) { return a.StartsWith("magnet:", StringComparison.OrdinalIgnoreCase) || (a.EndsWith(".torrent", StringComparison.OrdinalIgnoreCase) && File.Exists(a)); }
   static void Send(string[] items) {
     try { using (var c = new NamedPipeClientStream(".", "TorrentsUi" + Tag, PipeDirection.Out)) { c.Connect(15000); AllowSetForegroundWindow(-1); var b = Encoding.UTF8.GetBytes(string.Join("\n", items)); c.Write(b, 0, b.Length); } }
-    catch (Exception e) { MessageBox.Show("Программа уже запущена, но не отвечает. Закрой её через значок в трее и попробуй ещё раз.\n\n" + e.Message, "Торренты", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+    catch (Exception e) { MessageBox.Show(T.L("Программа уже запущена, но не отвечает. Закрой её через значок в трее и попробуй ещё раз.", "The app is already running but does not respond. Close it from the tray icon and try again.") + "\n\n" + e.Message, T.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
   }
   static void Run(string[] items) { Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); Application.Run(new Main(items)); }
+}
+// Язык программы: выбор хранится в torrents.ini, без него берётся язык Windows
+static class T {
+  public static bool En = !new[] { "ru", "be", "uk", "kk", "ky", "uz", "tg", "hy", "az" }.Contains(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+  public static string L(string ru, string en) { return En ? en : ru; } public static string Name { get { return L("Торренты", "Torrents"); } }
 }
 static class Api {
   public static string Call(string path, string post = null, int ms = 4000) {
@@ -71,19 +76,23 @@ class Main : Form {
     pending.AddRange(items); iniPath = Path.Combine(P.Data, "torrents" + (P.Own ? "" : P.Tag) + ".ini");
     if (File.Exists(iniPath)) foreach (var l in File.ReadAllLines(iniPath)) { int i = l.IndexOf('='); if (i > 0) ini[l.Substring(0, i)] = l.Substring(i + 1); }
     if (P.Own) { int pt; if (int.TryParse(Get("port", ""), out pt)) P.Port = pt; Secret(); }
-    Text = "Торренты"; Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); Skin.Light = Get("light", "0") == "1"; BackColor = Skin.Bg; MinimumSize = new Size(560, 480);
+    string lg = Get("lang", ""); if (lg != "") T.En = lg == "en"; Text = T.Name; Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); Skin.Light = Get("light", "0") == "1"; BackColor = Skin.Bg; MinimumSize = new Size(560, 480);
     float k; using (var g = CreateGraphics()) k = g.DpiX / 96f;
     var wa = Screen.PrimaryScreen.WorkingArea; Size = new Size(Math.Min(wa.Width, (int)(1240 * k)), Math.Min(wa.Height, (int)(780 * k))); StartPosition = FormStartPosition.Manual; Location = new Point(wa.X + (wa.Width - Width) / 2, wa.Y + (wa.Height - Height) / 2);
     var p = Get("window", "").Split(','); int[] n; if (p.Length == 4 && (n = p.Select(x => { int v; int.TryParse(x, out v); return v; }).ToArray())[2] > 400) { var r = new Rectangle(n[0], n[1], n[2], n[3]); if (Screen.AllScreens.Any(s => { var c = Rectangle.Intersect(s.WorkingArea, r); return c.Width > 200 && c.Height > 200; })) { StartPosition = FormStartPosition.Manual; Bounds = r; } }
     normal = Bounds; if (Get("max", "0") == "1") WindowState = FormWindowState.Maximized;
-    wait.Dock = DockStyle.Fill; wait.TextAlign = ContentAlignment.MiddleCenter; wait.ForeColor = Skin.Dim; wait.Font = new Font("Segoe UI", 12); wait.Text = "Запускаю qBittorrent…"; Controls.Add(wait);
+    wait.Dock = DockStyle.Fill; wait.TextAlign = ContentAlignment.MiddleCenter; wait.ForeColor = Skin.Dim; wait.Font = new Font("Segoe UI", 12); wait.Text = T.L("Запускаю qBittorrent…", "Starting qBittorrent…"); Controls.Add(wait);
     web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = BackColor; web.Visible = false; Controls.Add(web);
-    bar = new Bar(Icon, k) { Font = new Font("Segoe UI", 9) }; Controls.Add(bar); SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x37); // пересчитать рамку без стандартного заголовка
-    tray.Icon = Icon; tray.Text = "Торренты"; tray.Visible = true; tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Front(); }; tray.BalloonTipClicked += (s, e) => Front();
-    tray.ContextMenuStrip = new ContextMenuStrip { Renderer = new MenuSkin(), ShowImageMargin = false, Font = new Font("Segoe UI", 10), Padding = new Padding(2, 5, 2, 5) }; tray.ContextMenuStrip.Opening += (s, e) => Skin.Frame(tray.ContextMenuStrip.Handle); tray.ContextMenuStrip.Items.Add("Открыть", null, (s, e) => Front()); tray.ContextMenuStrip.Items.Add("Остановить загрузки и выйти", null, (s, e) => Quit()); foreach (ToolStripItem i in tray.ContextMenuStrip.Items) i.Padding = new Padding(4, 5, 4, 5);
+    bar = new Bar(Icon, k) { Title = T.Name, Font = new Font("Segoe UI", 9) }; Controls.Add(bar); SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x37); // пересчитать рамку без стандартного заголовка
+    tray.Icon = Icon; tray.Text = T.Name; tray.Visible = true; tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Front(); }; tray.BalloonTipClicked += (s, e) => Front();
+    tray.ContextMenuStrip = new ContextMenuStrip { Renderer = new MenuSkin(), ShowImageMargin = false, Font = new Font("Segoe UI", 10), Padding = new Padding(2, 5, 2, 5) }; tray.ContextMenuStrip.Opening += (s, e) => Skin.Frame(tray.ContextMenuStrip.Handle); tray.ContextMenuStrip.Items.Add(T.L("Открыть", "Open"), null, (s, e) => Front()); tray.ContextMenuStrip.Items.Add(T.L("Остановить загрузки и выйти", "Stop downloads and exit"), null, (s, e) => Quit()); foreach (ToolStripItem i in tray.ContextMenuStrip.Items) i.Padding = new Padding(4, 5, 4, 5);
     Shown += async (s, e) => await Start(); poll.Tick += async (s, e) => await Poll();
     ResizeEnd += (s, e) => { if (WindowState == FormWindowState.Normal) normal = Bounds; };
     new Thread(Listen) { IsBackground = true }.Start();
+  }
+  void Lang(string l) {
+    if (l != "ru" && l != "en") return; Set("lang", l); T.En = l == "en"; Text = tray.Text = bar.Title = T.Name; bar.Invalidate();
+    tray.ContextMenuStrip.Items[0].Text = T.L("Открыть", "Open"); tray.ContextMenuStrip.Items[1].Text = T.L("Остановить загрузки и выйти", "Stop downloads and exit");
   }
   string Get(string k, string d) { string v; return ini.TryGetValue(k, out v) ? v : d; }
   void Set(string k, string v) { ini[k] = v; try { File.WriteAllLines(iniPath, ini.Select(x => x.Key + "=" + x.Value)); } catch { } }
@@ -113,7 +122,7 @@ class Main : Form {
   protected override void OnFormClosing(FormClosingEventArgs e) {
     Set("window", string.Join(",", normal.X, normal.Y, normal.Width, normal.Height)); Set("max", WindowState == FormWindowState.Maximized ? "1" : "0");
     if (!quitting && (e.CloseReason == CloseReason.UserClosing || e.CloseReason == CloseReason.TaskManagerClosing)) {
-      if (Get("tray", "1") == "1" || power != "none") { e.Cancel = true; Hide(); if (Get("told", "0") == "0") { Set("told", "1"); tray.ShowBalloonTip(6000, "Торренты работают дальше", "Загрузки продолжаются. Чтобы остановить их, нажми правой кнопкой на этот значок.", ToolTipIcon.Info); } return; }
+      if (Get("tray", "1") == "1" || power != "none") { e.Cancel = true; Hide(); if (Get("told", "0") == "0") { Set("told", "1"); tray.ShowBalloonTip(6000, T.L("Торренты работают дальше", "Torrents is still running"), T.L("Загрузки продолжаются. Чтобы остановить их, нажми правой кнопкой на этот значок.", "Downloads continue. To stop them, right-click this icon."), ToolTipIcon.Info); } return; }
       e.Cancel = true; Quit(); return;
     }
     base.OnFormClosing(e);
@@ -137,8 +146,8 @@ class Main : Form {
     if (!pageReady) return; string[] a; lock (pending) { a = pending.ToArray(); pending.Clear(); }
     foreach (var x in a) {
       if (x.StartsWith("magnet:", StringComparison.OrdinalIgnoreCase)) { Post(new { ev = "open", link = x }); continue; }
-      try { if (new FileInfo(x).Length > 50000000) throw new IOException("файл слишком большой для торрента"); Post(new { ev = "open", name = Path.GetFileName(x), data = Convert.ToBase64String(File.ReadAllBytes(x)) }); }
-      catch (Exception e) { Post(new { ev = "toast", text = "Не удалось прочитать " + Path.GetFileName(x) + ": " + e.Message }); }
+      try { if (new FileInfo(x).Length > 50000000) throw new IOException(T.L("файл слишком большой для торрента", "the file is too big for a torrent")); Post(new { ev = "open", name = Path.GetFileName(x), data = Convert.ToBase64String(File.ReadAllBytes(x)) }); }
+      catch (Exception e) { Post(new { ev = "toast", text = T.L("Не удалось прочитать ", "Could not read ") + Path.GetFileName(x) + ": " + e.Message }); }
     }
   }
   void Post(object o) { try { web.CoreWebView2.PostWebMessageAsJson(js.Serialize(o)); } catch { } }
@@ -154,13 +163,14 @@ class Main : Form {
     Put(l, "Preferences", @"General\SystrayEnabled", "false");
     if (P.Own) {
       if (fresh) {
-        Put(l, "LegalNotice", "Accepted", "true"); Put(l, "Meta", "MigrationVersion", "12"); Put(l, "Preferences", @"General\Locale", "ru"); // уведомление qBittorrent об ответственности показывает установщик
+        Put(l, "LegalNotice", "Accepted", "true"); Put(l, "Meta", "MigrationVersion", "12"); // уведомление qBittorrent об ответственности показывает установщик
         foreach (var x in new[] { "QueueingSystemEnabled=true", "MaxActiveDownloads=1", "MaxActiveUploads=3", "MaxActiveTorrents=4", "IgnoreSlowTorrentsForQueueing=true" }) { var q = x.Split('='); Put(l, "BitTorrent", @"Session\" + q[0], q[1]); }
         IntPtr sp; if (SHGetKnownFolderPath(new Guid("374DE290-123F-4565-9164-39C4925E467B"), 0, IntPtr.Zero, out sp) == 0) { Put(l, "BitTorrent", @"Session\DefaultSavePath", "\"" + Marshal.PtrToStringUni(sp).Replace('\\', '/') + "\""); Marshal.FreeCoTaskMem(sp); }
       }
       for (int n = 0; !Free(P.Port) && n < 50; n++) P.Port = 18081 + n; Set("port", P.Port.ToString());
       var salt = Rnd(16); string hash; using (var k = new Rfc2898DeriveBytes(Encoding.ASCII.GetBytes(P.Key), salt, 100000, HashAlgorithmName.SHA512)) hash = Convert.ToBase64String(salt) + ":" + Convert.ToBase64String(k.GetBytes(64));
-      Put(l, "Preferences", @"General\ExitConfirm", "false"); Put(l, "GUI", "StartUpWindowState", "Hidden");
+      Put(l, "Preferences", @"General\ExitConfirm", "false"); Put(l, "Preferences", @"General\Locale", T.En ? "en" : "ru"); // на этом языке приходят ошибки qBittorrent
+      Put(l, "GUI", "StartUpWindowState", "Hidden");
       foreach (var x in new Dictionary<string, string> { { "Enabled", "true" }, { "Address", "127.0.0.1" }, { "Port", P.Port.ToString() }, { "LocalHostAuth", "true" }, { "Username", "torrents" }, { "Password_PBKDF2", "\"@ByteArray(" + hash + ")\"" }, { "ServerDomains", "127.0.0.1" }, { "UseUPnP", "false" }, { "AlternativeUIEnabled", "true" }, { "RootFolder", "\"" + Path.Combine(P.Here, "www").Replace('\\', '/') + "\"" } }) Put(l, "WebUI", x.Key, x.Value);
     }
     if (l.SequenceEqual(was)) return; Directory.CreateDirectory(Path.GetDirectoryName(ini)); string tmp = ini + ".new"; File.WriteAllLines(tmp, l); if (fresh) File.Move(tmp, ini); else File.Replace(tmp, ini, ini + ".do_torrentov");
@@ -181,20 +191,20 @@ class Main : Form {
   bool Launch(out string err) {
     err = null; if (Api.Ready() && Ours()) return true;
     if (P.Profile != null || Process.GetProcessesByName("qbittorrent").Length == 0) {
-      string q = FindEngine(); if (!File.Exists(q)) { err = "Не найден qBittorrent, он нужен для загрузки.\nЗапусти установщик «Торрентов» ещё раз."; return false; }
-      var fv = FileVersionInfo.GetVersionInfo(q); if (P.Own && fv.FileMajorPart * 100 + fv.FileMinorPart < 503) { err = "Нужен qBittorrent 5.3 или новее, а установлен " + fv.FileVersion + ".\nЗапусти установщик «Торрентов» ещё раз."; return false; }
-      try { Configure(); } catch (Exception e) { err = "Не удалось подготовить настройки.\n" + e.Message; return false; }
+      string q = FindEngine(); if (!File.Exists(q)) { err = T.L("Не найден qBittorrent, он нужен для загрузки.\nЗапусти установщик «Торрентов» ещё раз.", "qBittorrent was not found, and it is needed for downloading.\nRun the Torrents installer again."); return false; }
+      var fv = FileVersionInfo.GetVersionInfo(q); if (P.Own && fv.FileMajorPart * 100 + fv.FileMinorPart < 503) { err = T.L("Нужен qBittorrent 5.3 или новее, а установлен ", "qBittorrent 5.3 or newer is required, installed: ") + fv.FileVersion + T.L(".\nЗапусти установщик «Торрентов» ещё раз.", ".\nRun the Torrents installer again."); return false; }
+      try { Configure(); } catch (Exception e) { err = T.L("Не удалось подготовить настройки.\n", "Could not prepare the settings.\n") + e.Message; return false; }
       int id = Process.Start(new ProcessStartInfo(q, P.Profile == null ? "" : "--profile=\"" + P.Profile + "\"") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(q) }).Id;
       new Thread(() => HideEngine((uint)id)) { IsBackground = true }.Start();
     }
-    var t = Stopwatch.StartNew(); while (!Api.Ready()) { if (t.Elapsed.TotalSeconds > 45) { err = "qBittorrent запущен, но не отвечает.\nЗакрой его через значок в трее и открой «Торренты» ещё раз."; return false; } Thread.Sleep(250); }
+    var t = Stopwatch.StartNew(); while (!Api.Ready()) { if (t.Elapsed.TotalSeconds > 45) { err = T.L("qBittorrent запущен, но не отвечает.\nЗакрой его через значок в трее и открой «Торренты» ещё раз.", "qBittorrent is running but does not respond.\nClose it and open Torrents again."); return false; } Thread.Sleep(250); }
     return true;
   }
   async Task Start() {
     try {
       string err = null; bool ok = await Task.Run(() => Launch(out err)); if (!ok) { wait.Text = err; return; }
       CoreWebView2Environment.SetLoaderDllFolderPath(Path.Combine(P.Here, "app"));
-      var env = await CoreWebView2Environment.CreateAsync(null, P.Own ? Path.Combine(P.Data, "webview") : Path.Combine(P.Here, "app", "data" + P.Tag), new CoreWebView2EnvironmentOptions { Language = "ru" });
+      var env = await CoreWebView2Environment.CreateAsync(null, P.Own ? Path.Combine(P.Data, "webview") : Path.Combine(P.Here, "app", "data" + P.Tag), new CoreWebView2EnvironmentOptions { Language = T.En ? "en-US" : "ru" });
       await web.EnsureCoreWebView2Async(env); var c = web.CoreWebView2;
       c.Settings.AreDevToolsEnabled = P.TestLog != null; c.Settings.IsStatusBarEnabled = false; c.Settings.AreBrowserAcceleratorKeysEnabled = false; c.Settings.IsZoomControlEnabled = false; c.Settings.IsPasswordAutosaveEnabled = false; c.Settings.IsGeneralAutofillEnabled = false;
       c.NavigationStarting += (s, e) => { if (!e.Uri.StartsWith(P.Url)) e.Cancel = true; else pageReady = false; };
@@ -204,7 +214,7 @@ class Main : Form {
       c.ProcessFailed += (s, e) => { if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) c.Reload(); };
       await c.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.DiskCache); // иначе после обновления 12 часов показывается старый интерфейс
       Sid(); c.Navigate(P.Url); web.Visible = true; wait.Visible = false; web.Focus(); poll.Start();
-    } catch (Exception e) { wait.Text = "Не удалось открыть окно.\n" + e.Message; }
+    } catch (Exception e) { wait.Text = T.L("Не удалось открыть окно.\n", "Could not open the window.\n") + e.Message; }
   }
   void Sid() { var k = P.Key == null ? null : Api.Sid(); if (k == null) return; var m = web.CoreWebView2.CookieManager; var c = m.CreateCookie(k.Name, k.Value, "127.0.0.1", "/"); c.IsHttpOnly = true; m.AddOrUpdateCookie(c); }
   async void Relogin() { if (P.Key == null) return; try { await Task.Run(() => Api.Login()); Sid(); } catch { } }
@@ -229,7 +239,7 @@ class Main : Form {
       case "frame": { int l, rr; int.TryParse(f("l"), out l); int.TryParse(f("r"), out rr); bar.L = l; bar.R = rr; bar.Dim = f("dim") == "1"; bar.Invalidate(); break; }
       case "reveal": Reveal(f("path")); break;
       case "power": Arm(f("action"), f("scope")); break;
-      case "opt": var k1 = f("key"); if (new[] { "tray", "awake", "notify", "light" }.Contains(k1)) { Set(k1, f("value") == "1" ? "1" : "0"); if (k1 == "light") Theme(); } else if (k1 == "magnet") Magnet(f("value") == "1"); State(); break;
+      case "opt": var k1 = f("key"); if (k1 == "lang") Lang(f("value")); else if (new[] { "tray", "awake", "notify", "light" }.Contains(k1)) { Set(k1, f("value") == "1" ? "1" : "0"); if (k1 == "light") Theme(); } else if (k1 == "magnet") Magnet(f("value") == "1"); State(); break;
     }
   }
   void State() { Post(new { ev = "state", version = Info.Version, power, scope, tray = Get("tray", "1") == "1", awake = Get("awake", "1") == "1", notify = Get("notify", "1") == "1", magnet = MagnetOn() }); }
@@ -257,7 +267,7 @@ class Main : Form {
         bool halted = st.StartsWith("stopped") || st == "error" || st == "missingFiles" || st == "unknown", busy = st.StartsWith("checking") || st == "moving";
         if (busy || (!done && !halted)) { down++; if (!done) watched.Add(h); } else if (done && !halted) seed++;
         if (done && !busy && (watched.Contains(h) || Convert.ToInt64(t["completion_on"]) >= since)) finished = true;
-        bool was; if (known != null && known.TryGetValue(h, out was) && !was && done && Get("notify", "1") == "1" && !ContainsFocus) tray.ShowBalloonTip(5000, "Скачано", (string)t["name"], ToolTipIcon.None);
+        bool was; if (known != null && known.TryGetValue(h, out was) && !was && done && Get("notify", "1") == "1" && !ContainsFocus) tray.ShowBalloonTip(5000, T.L("Скачано", "Downloaded"), (string)t["name"], ToolTipIcon.None);
       }
       known = now; bool armed = power != "none";
       SetThreadExecutionState(down > 0 && (armed || Get("awake", "1") == "1") ? 0x80000001 : 0x80000000);
@@ -268,32 +278,32 @@ class Main : Form {
   }
   void Ask() {
     string a = power; int sec = 60, v; if (P.TestLog != null && int.TryParse(Environment.GetEnvironmentVariable("TORRENTS_SEC"), out v)) sec = v;
-    count = new Countdown(a, sec, Icon); count.FormClosed += async (s, e) => { var c = count; if (c != s) return; count = null; bool go = c.Go; Arm("none", scope); if (go) await Do(a); else Post(new { ev = "toast", text = "Отменено" }); }; count.Show();
+    count = new Countdown(a, sec, Icon); count.FormClosed += async (s, e) => { var c = count; if (c != s) return; count = null; bool go = c.Go; Arm("none", scope); if (go) await Do(a); else Post(new { ev = "toast", text = T.L("Отменено", "Canceled") }); }; count.Show();
   }
   async Task Do(string a) {
     if (a != "sleep" && a != "hibernate") { quitting = true; poll.Stop(); await Task.Run(() => StopEngine()); }
     if (P.TestLog != null) File.AppendAllText(P.TestLog, "power " + a + "\n");
     else if (a == "sleep") Application.SetSuspendState(PowerState.Suspend, false, false);
-    else if (a == "hibernate") { if (!Application.SetSuspendState(PowerState.Hibernate, false, false)) Post(new { ev = "toast", text = "Гибернация отключена в Windows" }); }
+    else if (a == "hibernate") { if (!Application.SetSuspendState(PowerState.Hibernate, false, false)) Post(new { ev = "toast", text = T.L("Гибернация отключена в Windows", "Hibernation is turned off in Windows") }); }
     else if (a != "exit") Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "shutdown.exe"), a == "shutdown" ? "/s /t 0" : a == "restart" ? "/r /t 0" : "/l") { UseShellExecute = false, CreateNoWindow = true });
     if (quitting) { tray.Visible = false; Close(); }
   }
 }
 class Countdown : Form {
   public bool Go; int left; readonly Label num = new Label(); readonly System.Windows.Forms.Timer t = new System.Windows.Forms.Timer { Interval = 1000 };
-  static string Name_(string a) { switch (a) { case "shutdown": return "Выключаю компьютер"; case "restart": return "Перезагружаю компьютер"; case "sleep": return "Перевожу в сон"; case "hibernate": return "Перевожу в гибернацию"; case "logoff": return "Выхожу из Windows"; default: return "Закрываю торренты"; } }
+  static string Name_(string a) { switch (a) { case "shutdown": return T.L("Выключаю компьютер", "Shutting down"); case "restart": return T.L("Перезагружаю компьютер", "Restarting"); case "sleep": return T.L("Перевожу в сон", "Going to sleep"); case "hibernate": return T.L("Перевожу в гибернацию", "Hibernating"); case "logoff": return T.L("Выхожу из Windows", "Signing out"); default: return T.L("Закрываю торренты", "Closing Torrents"); } }
   readonly int all; readonly float k; int Z(float x) { return (int)(x * k); }
   public Countdown(string a, int sec, Icon ic) {
     left = all = Math.Max(1, sec); using (var g = CreateGraphics()) k = g.DpiX / 96f; DoubleBuffered = true;
-    Text = "Загрузки завершены"; Icon = ic; TopMost = true; FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; Size = new Size(Z(420), Z(236)); var wa = Screen.PrimaryScreen.WorkingArea; Location = new Point(wa.X + (wa.Width - Width) / 2, wa.Y + (wa.Height - Height) / 2); BackColor = Skin.Side; ForeColor = Skin.Text; Font = new Font("Segoe UI", 10);
-    num.Font = new Font("Segoe UI Semibold", 30); num.TextAlign = ContentAlignment.MiddleCenter; num.Bounds = new Rectangle(0, Z(74), Width, Z(62)); num.Text = left + " с"; num.Enabled = true; Controls.Add(num);
-    Controls.Add(new Label { Text = "Всё скачано", Font = new Font("Segoe UI Semibold", 14), TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, Z(20), Width, Z(30)) });
-    Controls.Add(new Label { Text = Name_(a) + " через", ForeColor = Skin.Dim, TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, Z(50), Width, Z(24)) });
-    var no = new Btn { Text = "Отменить", Main_ = true, Font = new Font("Segoe UI Semibold", 10), Bounds = new Rectangle(Z(66), Z(164), Z(156), Z(44)) }; no.Click += (s, e) => Close();
-    var yes = new Btn { Text = "Сейчас", Bounds = new Rectangle(Z(230), Z(164), Z(124), Z(44)) }; yes.Click += (s, e) => { Go = true; Close(); };
+    Text = T.L("Загрузки завершены", "Downloads finished"); Icon = ic; TopMost = true; FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; Size = new Size(Z(420), Z(236)); var wa = Screen.PrimaryScreen.WorkingArea; Location = new Point(wa.X + (wa.Width - Width) / 2, wa.Y + (wa.Height - Height) / 2); BackColor = Skin.Side; ForeColor = Skin.Text; Font = new Font("Segoe UI", 10);
+    num.Font = new Font("Segoe UI Semibold", 30); num.TextAlign = ContentAlignment.MiddleCenter; num.Bounds = new Rectangle(0, Z(74), Width, Z(62)); num.Text = left + T.L(" с", " s"); num.Enabled = true; Controls.Add(num);
+    Controls.Add(new Label { Text = T.L("Всё скачано", "Everything is downloaded"), Font = new Font("Segoe UI Semibold", 14), TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, Z(20), Width, Z(30)) });
+    Controls.Add(new Label { Text = Name_(a) + T.L(" через", " in"), ForeColor = Skin.Dim, TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(0, Z(50), Width, Z(24)) });
+    var no = new Btn { Text = T.L("Отменить", "Cancel"), Main_ = true, Font = new Font("Segoe UI Semibold", 10), Bounds = new Rectangle(Z(66), Z(164), Z(156), Z(44)) }; no.Click += (s, e) => Close();
+    var yes = new Btn { Text = T.L("Сейчас", "Now"), Bounds = new Rectangle(Z(230), Z(164), Z(124), Z(44)) }; yes.Click += (s, e) => { Go = true; Close(); };
     Controls.Add(no); Controls.Add(yes); CancelButton = no; ActiveControl = no;
     foreach (Control c in Controls) if (c is Label) c.MouseDown += (s, e) => Drag(e); MouseDown += (s, e) => Drag(e);
-    t.Tick += (s, e) => { if (--left <= 0) { t.Stop(); Go = true; Close(); } else { num.Text = left + " с"; Invalidate(); } }; Shown += (s, e) => { System.Media.SystemSounds.Exclamation.Play(); t.Start(); }; FormClosed += (s, e) => t.Dispose();
+    t.Tick += (s, e) => { if (--left <= 0) { t.Stop(); Go = true; Close(); } else { num.Text = left + T.L(" с", " s"); Invalidate(); } }; Shown += (s, e) => { System.Media.SystemSounds.Exclamation.Play(); t.Start(); }; FormClosed += (s, e) => t.Dispose();
   }
   [DllImport("user32.dll")] static extern bool ReleaseCapture(); [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);
   void Drag(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { ReleaseCapture(); SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); } }
@@ -313,7 +323,7 @@ static class FolderPick {
   [ComImport, Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IShellItem { void BindToHandler(IntPtr a, ref Guid b, ref Guid c, out IntPtr d); void GetParent(out IShellItem i); void GetDisplayName(uint n, [MarshalAs(UnmanagedType.LPWStr)] out string s); }
   [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)] static extern void SHCreateItemFromParsingName(string p, IntPtr b, ref Guid g, out IShellItem i);
   public static string Show(IntPtr owner, string start) {
-    try { var d = (IFileDialog)new Dlg(); uint o; d.GetOptions(out o); d.SetOptions(o | 0x20 | 0x40 | 0x8); d.SetTitle("Куда сохранять");
+    try { var d = (IFileDialog)new Dlg(); uint o; d.GetOptions(out o); d.SetOptions(o | 0x20 | 0x40 | 0x8); d.SetTitle(T.L("Куда сохранять", "Save to"));
       try { while (!string.IsNullOrEmpty(start) && !Directory.Exists(start)) start = Path.GetDirectoryName(start); if (!string.IsNullOrEmpty(start)) { var g = typeof(IShellItem).GUID; IShellItem i; SHCreateItemFromParsingName(start.Replace('/', '\\'), IntPtr.Zero, ref g, out i); d.SetFolder(i); } } catch { }
       if (d.Show(owner) != 0) return null; IShellItem r; d.GetResult(out r); string s; r.GetDisplayName(0x80058000, out s); return s; } catch { return null; }
   }

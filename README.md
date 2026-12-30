@@ -6,7 +6,7 @@
 
 ## По-русски
 
-Торрент-клиент для Windows 10 и 11. Качает по очереди, а когда всё готово, выключает компьютер. Файлы загружает свободная программа [qBittorrent](https://www.qbittorrent.org/), «Торренты» запускают её незаметно и дают своё окно.
+Торрент-клиент для Windows 10 и 11. Качает по очереди, а когда всё готово, выключает компьютер. Файлы загружает свободная программа [qBittorrent](https://www.qbittorrent.org/), «Торренты» запускают её незаметно и дают своё окно. Язык, русский или английский, меняется в «Настройках» на вкладке «Общие».
 
 - **Установка.** `Torrents_Setup.exe` скачивает последнюю версию из релизов этого репозитория и сверяет её по SHA-256. Если нет qBittorrent 5.3 или новее, берёт его с официального сервера. Права администратора нужны только для этого шага.
 - **Где лежит.** Программа: `%LOCALAPPDATA%\Programs\GraZZLok Torrents`. Настройки и список загрузок: `%LOCALAPPDATA%\GraZZLok Torrents`. Твой обычный профиль qBittorrent не меняется.
@@ -15,7 +15,7 @@
 
 ## In English
 
-A torrent client for Windows 10 and 11. It downloads one item after another and shuts the PC down when everything is done. The downloading is done by [qBittorrent](https://www.qbittorrent.org/), which Torrents runs out of sight. The app is in Russian for now; the installer speaks both languages.
+A torrent client for Windows 10 and 11. It downloads one item after another and shuts the PC down when everything is done. The downloading is done by [qBittorrent](https://www.qbittorrent.org/), which Torrents runs out of sight. The app and the installer are in English and Russian; the app language is in Settings → General.
 
 - **Install.** `Torrents_Setup.exe` fetches the latest release from this repository and verifies its SHA-256. If qBittorrent 5.3 or newer is missing, it is taken from the official server. Administrator rights are needed only for that step.
 - **Files.** App: `%LOCALAPPDATA%\Programs\GraZZLok Torrents`. Settings and download list: `%LOCALAPPDATA%\GraZZLok Torrents`. Your regular qBittorrent profile is not changed.

@@ -15,7 +15,7 @@ static class Skin {
 }
 // Полоса заголовка. Мышь она пропускает к окну, поэтому перетаскивание, двойной щелчок и раскладки Windows 11 остаются системными.
 class Bar : Control {
-  public int L, R, Hot, Down; public bool Dim, Active = true, Max; public float K = 1; Bitmap pic;
+  public int L, R, Hot, Down; public bool Dim, Active = true, Max; public float K = 1; public string Title = ""; Bitmap pic;
   public Bar(Icon ic, float k) { K = k; Height = (int)(36 * k); Dock = DockStyle.Top; SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); using (var i = new Icon(ic, 64, 64)) pic = i.ToBitmap(); }
   protected override void WndProc(ref Message m) { if (m.Msg == 0x84) { m.Result = (IntPtr)(-1); return; } base.WndProc(ref m); }
   public int BtnW { get { return (int)(46 * K); } }
@@ -26,7 +26,7 @@ class Bar : Control {
     using (var b = new SolidBrush(Skin.Shade(Skin.Side, Dim))) { g.FillRectangle(b, 0, 0, L, Height); if (R > 0) g.FillRectangle(b, Width - R, 0, R, Height); }
     if (R > 0) using (var b = new SolidBrush(Skin.Shade(Skin.Line, Dim))) g.FillRectangle(b, Width - R, 0, Math.Max(1, (int)K), Height);
     g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBicubic; int s = (int)(18 * K), x0 = (int)(20 * K); g.DrawImage(pic, x0, (Height - s) / 2, s, s);
-    if (L == 0 || L > 120 * K) TextRenderer.DrawText(g, "Торренты", Font, new Rectangle(x0 + s + (int)(8 * K), 0, (int)(140 * K), Height), Skin.Shade(Active ? Skin.Text : Skin.Dim, Dim), TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding);
+    if (L == 0 || L > 120 * K) TextRenderer.DrawText(g, Title, Font, new Rectangle(x0 + s + (int)(8 * K), 0, (int)(140 * K), Height), Skin.Shade(Active ? Skin.Text : Skin.Dim, Dim), TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding);
     foreach (int c in new[] { 8, 9, 20 }) {
       int i = c == 20 ? 1 : c == 9 ? 2 : 3; var q = new Rectangle(Width - BtnW * i, 0, BtnW, Height); bool on = Hot == c;
       if (on) { var z = new RectangleF(q.X + 4 * K, 4 * K, q.Width - 8 * K, q.Height - 8 * K); using (var p = Skin.Round(z, 14 * K)) using (var b = new SolidBrush(c == 20 ? Skin.Bad : Skin.Hover)) g.FillPath(b, p); }
