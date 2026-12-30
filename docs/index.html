@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru" data-lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Торренты. Автор GraZZLok</title>
+<meta name="description" content="Торрент-клиент для Windows: загрузки по очереди и выключение компьютера, когда всё скачано. A torrent client for Windows that downloads one by one and shuts the PC down when it is done.">
+<meta name="author" content="GraZZLok">
+<meta name="theme-color" content="#151211">
+<meta property="og:title" content="Торренты / Torrents by GraZZLok">
+<meta property="og:description" content="Качает по очереди и выключает компьютер, когда всё готово.">
+<meta property="og:image" content="https://grazzlok.github.io/torrents/og.png">
+<meta property="og:url" content="https://grazzlok.github.io/torrents/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>try{var l=localStorage.lang||(/^(ru|be|uk|kk|ky|uz|tg|hy|az)/i.test(navigator.language)?'ru':'en');document.documentElement.dataset.lang=document.documentElement.lang=l}catch(e){}</script>
+<style>
+:root{--bg:#151211;--side:#1b1715;--card:#211c1a;--line:#352d29;--text:#f3ece5;--dim:#b3a69c;--hot:#d8451b;--hot-t:#ff8a62;color-scheme:dark}
+*{box-sizing:border-box}
+html[data-lang=ru] [lang=en],html[data-lang=en] [lang=ru]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+a{color:var(--hot-t);text-underline-offset:3px}:focus-visible{outline:2px solid var(--hot-t);outline-offset:3px;border-radius:6px}
+.w{max-width:1120px;margin:0 auto;padding:0 24px}
+.top{display:flex;align-items:center;gap:12px;height:72px}.top img{width:32px;height:32px}.top b{margin-right:auto;font-weight:600}
+.lang{display:flex;background:var(--side);border:1px solid var(--line);border-radius:20px;padding:3px}
+.lang button{font:inherit;font-size:14px;color:var(--dim);background:none;border:0;border-radius:16px;padding:5px 13px;cursor:pointer}.lang button[aria-pressed=true]{background:#2f2824;color:var(--text)}
+h1,h2{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(38px,6vw,66px);line-height:1.05;font-weight:650;max-width:13em}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.15;font-weight:620}
+p{margin:0;text-wrap:pretty}.dim{color:var(--dim)}
+.hero{padding:56px 0 0}.hero .lead{font-size:20px;color:var(--dim);max-width:36em;margin:22px 0 30px}
+.get{display:inline-flex;align-items:center;gap:11px;background:var(--hot);color:#fff;text-decoration:none;font-weight:600;font-size:18px;padding:14px 26px;border-radius:13px}.get:hover{filter:brightness(1.1)}
+.get svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.under{margin-top:14px;font-size:15px;color:var(--dim)}
+/* график скорости из шапки программы держит на себе её окно */
+.stage{position:relative;margin-top:44px}.stage canvas{position:absolute;left:0;top:0;width:100%;height:220px}
+.shot{position:relative;display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.stage .w{padding-top:90px}
+.part{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:56px;align-items:center;margin-top:110px}.part:nth-of-type(even)>div{order:2}
+.part p{margin-top:16px;color:var(--dim)}.crop{border-radius:14px;border:1px solid var(--line);width:100%;height:auto;display:block}
+.more{margin-top:110px}.more ul{list-style:none;padding:0;margin:26px 0 0;columns:2;column-gap:56px}.more li{break-inside:avoid;padding:13px 0;border-top:1px solid var(--line)}
+.know{margin-top:110px}.know dl{margin:26px 0 0;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,5fr);gap:0 40px}.know dt,.know dd{margin:0;padding:18px 0;border-top:1px solid var(--line)}.know dt{font-weight:600}.know dd{color:var(--dim)}
+.last{margin-top:110px;background:var(--side);border-top:1px solid var(--line);padding:64px 0 30px}.last .get{margin-top:24px}
+footer{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:64px;font-size:15px;color:var(--dim)}footer span{margin-right:auto}
+@media(max-width:800px){.part{grid-template-columns:1fr;gap:26px;margin-top:80px}.part:nth-of-type(even)>div{order:0}.more ul{columns:1}.more,.know,.last{margin-top:80px}.know dl{grid-template-columns:1fr}.know dd{border:0;padding-top:0}.hero{padding-top:28px}.stage .w{padding-top:60px}}
+</style>
+</head>
+<body>
+<header class="w top"><img src="icon.svg" alt=""><b><span lang="ru">Торренты</span><span lang="en">Torrents</span></b>
+<div class="lang" role="group" aria-label="Язык / Language"><button data-l="ru" lang="">Рус</button><button data-l="en" lang="">Eng</button></div></header>
+<main>
+<section class="hero"><div class="w">
+<h1><span lang="ru">Поставь загрузки и&nbsp;иди спать</span><span lang="en">Queue it up and go to bed</span></h1>
+<p class="lead"><span lang="ru">«Торренты» качают по очереди, а когда всё готово, сами выключают компьютер. Для Windows 10 и 11.</span><span lang="en">Torrents downloads one item after another and shuts your PC down when everything is done. For Windows 10 and 11.</span></p>
+<a class="get" href="https://github.com/GraZZLok/torrents/releases/latest/download/Torrents_Setup.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M6.500 11l5.500 5.500 5.500-5.500M5 21h14"/></svg><span lang="ru">Скачать установщик</span><span lang="en">Download the installer</span></a>
+<p class="under"><span lang="ru">Меньше 100 КБ: последнюю версию он скачает сам.</span><span lang="en">Under 100 KB: it fetches the latest version for you. The app itself is in Russian for now.</span></p>
+</div>
+<div class="stage"><canvas id="g" aria-hidden="true"></canvas><div class="w"><img class="shot" src="main.webp" width="1838" height="1159" alt="Окно программы: список загрузок, график скорости и файлы выбранного торрента / App window with the download list, speed graph and files"></div></div>
+</section>
+<div class="w">
+<section class="part"><div>
+<h2><span lang="ru">Двойной щелчок, и ты выбираешь всё сразу</span><span lang="en">Double-click and choose everything at once</span></h2>
+<p><span lang="ru">Папка, нужные файлы, место в очереди и ограничение скорости. Если открыть несколько торрентов, они попадут в одно окно, и их можно добавить разом.</span><span lang="en">Folder, the files you need, the place in the queue and speed limits. Open several torrents and they land in one window, ready to add together.</span></p></div>
+<img class="crop" src="add.webp" width="964" height="984" loading="lazy" alt="Окно добавления торрента / Add torrent dialog"></section>
+<section class="part"><div>
+<h2><span lang="ru">Компьютер выключится сам</span><span lang="en">The PC turns itself off</span></h2>
+<p><span lang="ru">Выключение, сон, гибернация, перезагрузка или выход из Windows. Перед этим есть минута, чтобы отменить. Работает, даже если окно закрыто и программа осталась в трее.</span><span lang="en">Shut down, sleep, hibernate, restart or sign out. You get a minute to cancel. It works even when the window is closed and the app sits in the tray.</span></p></div>
+<img class="crop" src="power.webp" width="784" height="782" loading="lazy" alt="Выбор действия после загрузок / Choosing what happens after downloads"></section>
+<section class="more"><h2><span lang="ru">Что ещё есть</span><span lang="en">What else is there</span></h2>
+<ul lang="ru"><li>Очередь: порядок меняется стрелками, застрявшая загрузка пропускает следующую</li><li>Магнет-ссылки, с выбором файлов до загрузки</li><li>Тихий режим, чтобы интернет не тормозил, и расписание для него</li><li>Лимиты скорости общие и для каждого торрента</li><li>Категории, поиск, важность отдельных файлов</li><li>Остановка раздачи по рейтингу или времени</li><li>Тёмная и светлая тема</li><li>Без рекламы</li></ul>
+<ul lang="en"><li>A queue you reorder with arrows; a stalled download lets the next one through</li><li>Magnet links, with file selection before the download starts</li><li>Quiet mode that keeps your internet usable, with a schedule</li><li>Speed limits, global and per torrent</li><li>Categories, search and per-file priority</li><li>Stop seeding by ratio or time</li><li>Dark and light themes</li><li>No ads</li></ul></section>
+<section class="know"><h2><span lang="ru">Полезно знать</span><span lang="en">Good to know</span></h2>
+<dl lang="ru"><dt>Что качает файлы</dt><dd>Свободная программа <a href="https://www.qbittorrent.org/">qBittorrent</a>. Она работает незаметно, а «Торренты» дают ей своё окно. Если qBittorrent нет, установщик скачает его с официального сервера и сверит файл. Проекты не связаны.</dd>
+<dt>Если qBittorrent уже стоит</dt><dd>Его настройки и список загрузок останутся как были: у «Торрентов» свой отдельный профиль. Если версия ниже 5.3, установщик её обновит.</dd>
+<dt>Windows предупреждает о файле</dt><dd>У программы нет платной цифровой подписи, поэтому Windows может показать синее окно «Система Windows защитила ваш компьютер». Код открыт для просмотра <a href="https://github.com/GraZZLok/torrents">на GitHub</a>.</dd>
+<dt>Обновления</dt><dd>«Настройки», вкладка «О программе», кнопка «Проверить обновления». Без нажатия программа в сеть за ними не ходит.</dd>
+<dt>За что отвечаешь ты</dt><dd>Когда торрент качается, его части раздаются другим. Качай и раздавай то, на что у тебя есть право.</dd></dl>
+<dl lang="en"><dt>What does the downloading</dt><dd><a href="https://www.qbittorrent.org/">qBittorrent</a>, a free and open-source app. It runs out of sight while Torrents gives it a window. If it is missing, the installer gets it from the official server and verifies the file. The projects are not affiliated.</dd>
+<dt>If you already use qBittorrent</dt><dd>Its settings and download list stay as they are: Torrents keeps its own separate profile. Versions older than 5.3 will be updated by the installer.</dd>
+<dt>Windows warns about the file</dt><dd>The app has no paid code-signing certificate, so Windows may show a blue “Windows protected your PC” screen. The code is open to read <a href="https://github.com/GraZZLok/torrents">on GitHub</a>.</dd>
+<dt>Updates</dt><dd>Open settings, go to the last tab and press the first button. The app never checks for updates on its own.</dd>
+<dt>Your responsibility</dt><dd>While a torrent downloads, its parts are uploaded to others. Download and share what you have the right to.</dd></dl></section>
+</div>
+</main>
+<div class="last"><div class="w"><h2><span lang="ru">Попробуй на первом же торренте</span><span lang="en">Try it on your next torrent</span></h2>
+<a class="get" href="https://github.com/GraZZLok/torrents/releases/latest/download/Torrents_Setup.exe"><span lang="ru">Скачать установщик</span><span lang="en">Download the installer</span></a>
+<footer><span>© 2026 GraZZLok</span><a href="https://github.com/GraZZLok/torrents">GitHub</a><a href="https://github.com/GraZZLok/torrents/issues"><span lang="ru">Сообщить об ошибке</span><span lang="en">Report a problem</span></a></footer></div></div>
+<script>
+const R=document.documentElement,B=[...document.querySelectorAll('[data-l]')];
+function lang(l){R.dataset.lang=R.lang=l;document.title=l==='ru'?'Торренты. Автор GraZZLok':'Torrents by GraZZLok';B.forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l))}
+B.forEach(b=>b.onclick=()=>{lang(b.dataset.l);try{localStorage.lang=b.dataset.l}catch{}});lang(R.dataset.lang);
+const c=document.getElementById('g'),x=c.getContext('2d');
+function draw(){const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*r;c.height=h*r;x.scale(r,r);const y=i=>h-(h*.52+h*.16*Math.sin(i/95)+h*.1*Math.sin(i/41+1)+h*.04*Math.sin(i/13))*Math.min(1,i/(w*.12));
+x.beginPath();x.moveTo(0,h);for(let i=0;i<=w;i+=3)x.lineTo(i,y(i));x.lineTo(w,h);const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(242,88,44,.34)');g.addColorStop(1,'rgba(242,88,44,0)');x.fillStyle=g;x.fill();x.beginPath();for(let i=0;i<=w;i+=3)x.lineTo(i,y(i));x.strokeStyle='#f2582c';x.lineWidth=2;x.stroke()}
+draw();addEventListener('resize',draw);
+</script>
+</body>
+</html>
